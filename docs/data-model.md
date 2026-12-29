@@ -2,6 +2,8 @@
 
 Use a single local SQLite database for committed learning data; media files live under app-private storage with referenced IDs, not large blobs. Every user-owned syncable entity has an opaque UUID, owner/profile scope, created_at and updated_at in UTC, revision and tombstone when appropriate. SQLite foreign keys on, indexes for common queries, schema migrations versioned. Tables below are a logical plan, not executed migrations.
 
+Use the same schema on Android, iOS, macOS and Windows. Resolve the database directory in the storage adapter and store media references relative to the app's private media root. This keeps backups and restores portable across OS path conventions.
+
 | Table | Principal fields and rules |
 |---|---|
 | profiles | id, optional account_id, locale, source_language, target_language, daily_goal, timezone |

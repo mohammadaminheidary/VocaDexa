@@ -13,6 +13,7 @@ coverage/
 **/Flutter/flutter_export_environment.sh
 **/xcuserdata/
 **/GeneratedPluginRegistrant.*
+!macos/Flutter/GeneratedPluginRegistrant.swift
 # Editors / local files
 .DS_Store
 .idea/

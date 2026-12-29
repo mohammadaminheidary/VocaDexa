@@ -2,7 +2,7 @@
 
 Read README.md and docs/architecture.md, docs/data-model.md, docs/intelligence.md and docs/roadmap.md before changing code.
 
-- Scope: Flutter/Dart Android and iOS. Implement only the requested phase/feature; do not invent services, credentials, datasets or screens.
+- Scope: Flutter/Dart for Android, iOS, macOS and Windows. Implement only the requested phase/feature; do not invent services, credentials, datasets or screens.
 - Feature-first Clean Architecture + MVVM: presentation (views and Riverpod view models) depends on domain; data implements domain repository contracts. Domain is pure Dart and must not import Flutter, Drift, Riverpod, native APIs or concrete data layers. Cross-feature access goes through explicitly defined domain contracts; avoid cyclic imports.
 - Wire dependencies once in app composition. Use GoRouter for routing when screens land; Riverpod for view models and DI; Drift for persisted records, Freezed when immutable DTO/state generation is needed. Add dependencies only with a real use and verify compatible SDK versions.
 - Keep UI free of storage/network/ML logic. Do not add empty abstraction layers for trivial screens.

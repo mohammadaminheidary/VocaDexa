@@ -1,19 +1,21 @@
 # VocaDexa
 
-Offline-first personal vocabulary, flashcards and adaptive learning for Android and iOS.
+Offline-first personal vocabulary, flashcards and adaptive learning for Android, iOS, macOS and Windows.
 
-**Status:** architecture scaffold only. No production features, cloud backend, AI weights or speech runtime have been integrated.
+**Status** — Architecture scaffold with four native runners and a minimal shell. Feature implementation begins in phase 1.
 
 ## Start
-1. Install Flutter (stable), Android Studio/SDK and Xcode for iOS.
-2. Run `flutter doctor`.
-3. From the repository root, run `bash scripts/bootstrap_platforms.sh` to generate native Android/iOS projects without overwriting existing files.
-4. Run `flutter pub get`, `flutter analyze`, `flutter test`, then `flutter run`.
+1. Set up Flutter stable and the tools for your build host. See the [platform requirements](docs/platforms.md).
+2. Run `flutter --version`, `dart --version` and `flutter doctor -v`.
+3. If any native runner is missing, run `bash scripts/bootstrap_platforms.sh` from the repository root. The script generates missing runners and preserves existing paths.
+4. Run `flutter pub get`, `flutter analyze` and `flutter test`. Use `flutter devices` to find a target, then run `flutter run -d <device-id>`.
 
 The temporary reverse-DNS application identifier is `com.vocadexa.vocadexa`; confirm ownership and final IDs before publishing.
 
 ## Documentation
+
 - [Architecture and dependency rules](docs/architecture.md)
+- [Platform requirements and compatibility](docs/platforms.md)
 - [Data model and sync](docs/data-model.md)
 - [Feature scope and roadmap](docs/roadmap.md)
 - [Speech, NLP and recommendations](docs/intelligence.md)
@@ -27,6 +29,8 @@ lib/app/          Composition root, routing, theme and localization
 lib/core/         Shared infrastructure (database, security, permissions, logging)
 lib/features/     Feature-first presentation/domain/data modules
 lib/shared/       Shared UI components
+android/, ios/    Mobile runners
+macos/, windows/  Desktop runners
 packages/         Native integrations, once validated
 backend/          Future API contracts, not an implemented server
 assets/           Local resources

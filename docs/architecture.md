@@ -1,7 +1,7 @@
 # Architecture
 
 ## Goals
-Personal word library, offline study, user-controlled vocabulary discovery from spoken/typed/OCR content, adaptive review and recommendations. Android/iOS are the first targets. No backend or third-party model is committed at scaffold time.
+Personal word library, offline study, user-controlled vocabulary discovery from spoken/typed/OCR content, adaptive review and recommendations. Android, iOS, macOS and Windows share the same offline core. See [platform requirements and compatibility](platforms.md) for toolchains and adapter candidates.
 
 ## Feature-first Clean Architecture + MVVM
 ```mermaid
@@ -18,6 +18,12 @@ flowchart TD
 ```
 
 Domain entities and use cases are platform-independent. Presentation owns view state, navigation requests, validation feedback, loading and error rendering. Data owns serialization, Drift queries, migrations, file IO and external/native adapters. The app root binds contracts and implementations through Riverpod. Feature modules access each other through public domain contracts, not internal data or presentation. Cross-feature workflows are coordinated by an application use case. Shared packages are not a dumping ground; keep feature-specific widgets and models in their feature.
+
+## Platform adapters
+
+Prefer one data implementation wherever a dependency meets the same capability and offline requirements across targets. When OS APIs differ, the composition root selects data adapters behind the same feature contract. Keep native channels, FFI bindings and platform identifiers inside data or a native integration package. Use FFI for C-compatible compute libraries and plugins or platform channels for OS services. View models receive capability and permission state, including unavailable devices, languages or voices, so views can offer an appropriate fallback. Typed input, local vocabulary and review remain available when capture and recognition are unavailable.
+
+Use one Drift schema and migration sequence on all targets. Open the database in app-private or per-user application storage on a background isolate. Keep the SQLite transaction and outbox boundary shared and validate the database and its companion files on each native filesystem.
 
 ## Modules
 | Feature | Responsibilities | Key dependencies |
@@ -41,11 +47,18 @@ Domain entities and use cases are platform-independent. Presentation owns view s
 | profile | preferences, personal goals and data controls | auth, settings |
 | settings | locale, theme, notifications, export, reset | shared infrastructure |
 | notifications | local reminders, due review schedule | review, settings |
-| home_widget | privacy-safe home screen summary and native actions | review, deep links |
+| home_widget | privacy-safe summary and native actions where the OS supports widgets | review, deep links |
 | conversation | route reserved only; generative conversation not selected | future decision |
 
 ## Navigation
 GoRouter will provide onboarding/auth guards, five main tabs (home, words, scan, practice, progress), nested details and modal add-word routes, profile/settings, scanner input modes (typed/speech/camera), reading and recommendations. Reserve conversation route until its functionality is approved. Do not block local study behind login. Use platform share/deep-link handoff after local storage and onboarding are ready. Native widget entry points must honor the same guards.
+
+## Responsive and adaptive presentation
+
+- Share route destinations, feature views and view models. Choose compact navigation, a rail or a sidebar, and single- or split-pane layouts using available logical window width and text scale. Preserve route, selection, focus and unsaved input as a desktop window resizes or a mobile device rotates.
+- Support a resizable desktop window with a usable minimum size and a compact layout for narrow windows. Keep native window behavior in the runners or a small host adapter when needed.
+- Define keyboard commands with Flutter shortcuts and actions, with platform modifiers and predictable focus traversal. Give hover and right-click actions equivalent keyboard and touch paths. Test pointer scrolling, trackpads and interaction while editing text.
+- Use logical pixels and resolution-aware assets. Check mixed-DPI displays and moving a desktop window between monitors. Exercise Persian RTL and English LTR at each layout size with directional alignment, text scaling, light and dark themes, focus indicators and screen readers. [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
 
 ## Dependency rollout
 | Dependency | Phase / reason |
@@ -56,14 +69,14 @@ GoRouter will provide onboarding/auth guards, five main tabs (home, words, scan,
 | freezed_annotation, freezed, json_annotation/json_serializable (as needed) | phase 1: immutable models and serialization |
 | FSRS Dart-compatible implementation | phase 1: validate license, test against reference vectors and pin algorithm version |
 | flutter_localizations, intl | phase 1: locale and dates |
-| flutter_tts / platform TTS | phase 2: word audio, listening |
-| record or compatible audio capture, ffi, ffigen | phase 3: capture and validated native ASR |
-| camera/image_picker and OCR adapter | phase 3: verify iOS/Android and offline model availability |
-| share intent adapter + native iOS extension if required | phase 3 |
-| secure storage, HTTP client, notifications and widget adapters | phase 4: only when used |
+| platform TTS and local reminder adapters | phase 2: voice availability, listening and reminder delivery |
+| audio capture, ffi and ffigen as needed | phase 3: PCM capture and validated native ASR |
+| image picker, camera capture and OCR adapters | phase 3: validate file input, language coverage and offline operation |
+| platform share/import adapters | phase 3: mobile share handoff and desktop file entry points |
+| secure storage, HTTP client and native widget adapters | phase 4: only when used |
 | ML runtime | phase 4+: only after ranking baseline and benchmarks |
 
 Confirm package versions, maintenance, platform requirements and licenses when installing. This scaffold intentionally contains no unused third-party dependencies. Don't invent a backend framework or provider without a decision. Runtime models are downloaded securely/versioned rather than committed.
 
 ## Reliability and testing
-Unit: domain rules, dedup, FSRS vectors, matching spans, ranking stability, timezone logic, data deletion. Repository: temporary SQLite migrations and atomic writes, outbox, conflict replay. Widget: navigation, accessible inputs, rtl/ltr and themes. Integration: real microphone/camera permission states, offline cold start, model load/cancel, export/share, restore, interrupted sync. Native platform builds and device latency/memory benchmarks are mandatory before shipping. CI should run formatting, analyze and tests once native projects and dependencies exist.
+Unit tests cover domain rules, dedup, FSRS vectors, matching spans, ranking stability, timezone logic and deletion. Repository tests cover SQLite migrations, atomic writes, outbox and conflict replay. Widget tests cover navigation, accessible inputs, RTL/LTR, themes, resizing and keyboard focus. Integration tests cover real permission states and device changes, offline cold start, model load/cancel, file import/export, restore and interrupted sync. Run formatting, analysis and Flutter tests in CI, plus Android builds on an Android-capable host, iOS and macOS builds on macOS, and Windows builds on Windows. Validate latency and memory on representative devices before shipping.

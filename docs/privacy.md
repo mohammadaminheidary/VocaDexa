@@ -1,7 +1,7 @@
 # Privacy and security baseline
 
 - Local-first, optional account; clearly explain cloud sync and consent. Do not send audio or transcripts to third parties by default.
-- Request mic, camera, photo, notification permissions only when user enables feature; graceful denial/revocation. Native iOS purpose strings and Android permissions at integration time.
+- Request microphone, camera, photo and notification access when the user enables the feature. Handle denial and revocation. Add Apple usage descriptions, macOS sandbox entitlements, Android permissions and any Windows packaging capabilities when their adapters are integrated.
 - Private app storage, secure OS keychain/keystore for tokens; never put secrets into source, logs, exports or widgets. Evaluate database encryption threat model before release.
 - Explicit opt-in to save recordings/transcripts; default discard raw capture after processing. Temporary files cleaned on success, cancel, timeout and next launch.
 - Local learning-event aggregation with ability to reset; no hidden collection of messages from Telegram/browser. Share receives only content explicitly sent.

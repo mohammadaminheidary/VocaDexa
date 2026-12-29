@@ -2,6 +2,11 @@ analyzer:
   exclude:
     - '**/*.g.dart'
     - '**/*.freezed.dart'
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
 linter:
   rules:
     - avoid_print
