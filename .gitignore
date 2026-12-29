@@ -5,6 +5,7 @@
 .flutter-plugins-dependencies
 build/
 coverage/
+lib/app/localization/generated/
 **/local.properties
 **/Pods/
 **/.symlinks/
