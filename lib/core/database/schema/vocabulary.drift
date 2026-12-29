@@ -1,0 +1,184 @@
+import 'profiles.drift';
+
+CREATE TABLE words (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  language TEXT NOT NULL CHECK (length(language) > 0),
+  headword TEXT NOT NULL CHECK (length(headword) > 0),
+  normalized_headword TEXT NOT NULL CHECK (length(normalized_headword) > 0),
+  part_of_speech TEXT NOT NULL CHECK (length(part_of_speech) > 0),
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'learning', 'known')),
+  favorite BOOLEAN NOT NULL DEFAULT FALSE CHECK (favorite IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  UNIQUE (profile_id, id)
+) AS WordRow;
+
+CREATE UNIQUE INDEX words_active_identity
+  ON words(profile_id, language, normalized_headword, part_of_speech)
+  WHERE deleted_at IS NULL;
+CREATE INDEX words_by_profile_updated ON words(profile_id, updated_at, id);
+
+CREATE TABLE word_senses (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  word_id TEXT NOT NULL,
+  sense_key TEXT NOT NULL CHECK (length(sense_key) > 0),
+  meaning_fa TEXT,
+  meaning_en TEXT,
+  context_label TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  CHECK (length(coalesce(meaning_fa, '')) > 0 OR length(coalesce(meaning_en, '')) > 0),
+  FOREIGN KEY (profile_id, word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE,
+  UNIQUE (profile_id, word_id, id),
+  UNIQUE (profile_id, id)
+) AS WordSenseRow;
+
+CREATE UNIQUE INDEX word_senses_active_key
+  ON word_senses(profile_id, word_id, sense_key)
+  WHERE deleted_at IS NULL;
+
+CREATE TABLE examples (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  sense_id TEXT NOT NULL,
+  sentence_en TEXT NOT NULL CHECK (length(sentence_en) > 0),
+  translation_fa TEXT,
+  position INTEGER NOT NULL DEFAULT 0 CHECK (position >= 0),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  FOREIGN KEY (profile_id, sense_id) REFERENCES word_senses(profile_id, id) ON DELETE CASCADE
+) AS ExampleRow;
+
+CREATE INDEX examples_by_sense ON examples(profile_id, sense_id, position);
+
+CREATE TABLE word_relations (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  word_id TEXT NOT NULL,
+  relation_type TEXT NOT NULL CHECK (relation_type IN ('synonym', 'antonym')),
+  related_text TEXT NOT NULL CHECK (length(related_text) > 0),
+  related_word_id TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  CHECK (word_id <> related_word_id),
+  FOREIGN KEY (profile_id, word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (profile_id, related_word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE
+) AS WordRelationRow;
+
+CREATE UNIQUE INDEX word_relations_active_text
+  ON word_relations(profile_id, word_id, relation_type, related_text)
+  WHERE deleted_at IS NULL;
+CREATE INDEX word_relations_by_word ON word_relations(profile_id, word_id);
+CREATE INDEX word_relations_by_related_word ON word_relations(profile_id, related_word_id);
+
+CREATE TABLE media (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('image', 'audio')),
+  private_file_key TEXT NOT NULL CHECK (
+    private_file_key NOT GLOB '*[^a-zA-Z0-9._-]*' AND private_file_key NOT IN ('', '.', '..')
+  ),
+  checksum TEXT,
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
+  remote_ref TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  UNIQUE (profile_id, id, type),
+  UNIQUE (private_file_key)
+) AS MediaRow;
+
+CREATE TABLE word_media (
+  profile_id TEXT NOT NULL,
+  word_id TEXT NOT NULL,
+  media_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('image', 'audio')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  PRIMARY KEY (word_id, media_id, role),
+  FOREIGN KEY (profile_id, word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (profile_id, media_id, role) REFERENCES media(profile_id, id, type) ON DELETE CASCADE
+) AS WordMediaRow;
+
+CREATE INDEX word_media_by_word ON word_media(profile_id, word_id);
+CREATE INDEX word_media_by_media ON word_media(profile_id, media_id);
+
+CREATE TABLE collections (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  parent_id TEXT,
+  name TEXT NOT NULL CHECK (length(name) > 0),
+  position INTEGER NOT NULL DEFAULT 0 CHECK (position >= 0),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  CHECK (id <> parent_id),
+  UNIQUE (profile_id, id),
+  FOREIGN KEY (profile_id, parent_id) REFERENCES collections(profile_id, id) ON DELETE CASCADE
+) AS CollectionRow;
+
+CREATE INDEX collections_by_parent ON collections(profile_id, parent_id, position);
+
+-- AFTER INSERT also detects a cycle formed by multiple rows in one insert.
+CREATE TRIGGER collections_no_insert_cycle AFTER INSERT ON collections
+WHEN NEW.parent_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'Collection hierarchy cannot contain a cycle')
+  WHERE NEW.id IN (
+    WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.parent_id
+      UNION
+      SELECT collections.parent_id FROM collections
+      JOIN ancestors ON collections.id = ancestors.id
+      WHERE collections.profile_id = NEW.profile_id AND collections.parent_id IS NOT NULL
+    )
+    SELECT id FROM ancestors
+  );
+END;
+
+CREATE TRIGGER collections_no_update_cycle AFTER UPDATE OF parent_id ON collections
+WHEN NEW.parent_id IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'Collection hierarchy cannot contain a cycle')
+  WHERE NEW.id IN (
+    WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.parent_id
+      UNION
+      SELECT collections.parent_id FROM collections
+      JOIN ancestors ON collections.id = ancestors.id
+      WHERE collections.profile_id = NEW.profile_id AND collections.parent_id IS NOT NULL
+    )
+    SELECT id FROM ancestors
+  );
+END;
+
+CREATE TABLE collection_words (
+  profile_id TEXT NOT NULL,
+  collection_id TEXT NOT NULL,
+  word_id TEXT NOT NULL,
+  added_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  PRIMARY KEY (collection_id, word_id),
+  FOREIGN KEY (profile_id, collection_id) REFERENCES collections(profile_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (profile_id, word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE
+) AS CollectionWordRow;
+
+CREATE INDEX collection_words_by_collection ON collection_words(profile_id, collection_id);
+CREATE INDEX collection_words_by_word ON collection_words(profile_id, word_id);

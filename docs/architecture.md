@@ -23,7 +23,7 @@ Domain entities and use cases are platform-independent. Presentation owns view s
 
 Prefer one data implementation wherever a dependency meets the same capability and offline requirements across targets. When OS APIs differ, the composition root selects data adapters behind the same feature contract. Keep native channels, FFI bindings and platform identifiers inside data or a native integration package. Use FFI for C-compatible compute libraries and plugins or platform channels for OS services. View models receive capability and permission state, including unavailable devices, languages or voices, so views can offer an appropriate fallback. Typed input, local vocabulary and review remain available when capture and recognition are unavailable.
 
-Use one Drift schema and migration sequence on all targets. Open the database in app-private or per-user application storage on a background isolate. Keep the SQLite transaction and outbox boundary shared and validate the database and its companion files on each native filesystem.
+The app composition root owns one Drift database and binds the profile, vocabulary, review and local sync contracts through Riverpod. Native SQLite is bundled and opens on a background isolate under application-support storage. Database migrations, connection policy and transactional outbox writing live under `lib/core/database/`. The feature adapters use generated Drift bindings. See the [database reference](database.md) for the schema, migrations and repository responsibilities.
 
 ## Modules
 | Feature | Responsibilities | Key dependencies |
@@ -64,8 +64,10 @@ GoRouter will provide onboarding/auth guards, five main tabs (home, words, scan,
 | Dependency | Phase / reason |
 |---|---|
 | flutter, flutter_test | scaffold |
-| flutter_riverpod, go_router | phase 1: actual view models and navigation |
-| drift, drift_flutter or compatible SQLite connector, drift_dev, build_runner | phase 1: relational storage, migrations |
+| flutter_riverpod | phase 1: database lifetime and repository injection |
+| go_router | phase 1: navigation when feature views land |
+| drift, drift_dev, build_runner | phase 1: native SQLite, typed bindings and migration tooling |
+| path, path_provider, uuid, unorm_dart | phase 1: app-support file location, stable IDs and Unicode normalization |
 | freezed_annotation, freezed, json_annotation/json_serializable (as needed) | phase 1: immutable models and serialization |
 | FSRS Dart-compatible implementation | phase 1: validate license, test against reference vectors and pin algorithm version |
 | flutter_localizations, intl | phase 1: locale and dates |
@@ -76,7 +78,7 @@ GoRouter will provide onboarding/auth guards, five main tabs (home, words, scan,
 | secure storage, HTTP client and native widget adapters | phase 4: only when used |
 | ML runtime | phase 4+: only after ranking baseline and benchmarks |
 
-Confirm package versions, maintenance, platform requirements and licenses when installing. This scaffold intentionally contains no unused third-party dependencies. Don't invent a backend framework or provider without a decision. Runtime models are downloaded securely/versioned rather than committed.
+Confirm package versions, maintenance, platform requirements and licenses when installing. Choose a backend provider through an ADR when cloud work begins. Keep runtime models versioned and distribute them through approved channels.
 
 ## Reliability and testing
 Unit tests cover domain rules, dedup, FSRS vectors, matching spans, ranking stability, timezone logic and deletion. Repository tests cover SQLite migrations, atomic writes, outbox and conflict replay. Widget tests cover navigation, accessible inputs, RTL/LTR, themes, resizing and keyboard focus. Integration tests cover real permission states and device changes, offline cold start, model load/cancel, file import/export, restore and interrupted sync. Run formatting, analysis and Flutter tests in CI, plus Android builds on an Android-capable host, iOS and macOS builds on macOS, and Windows builds on Windows. Validate latency and memory on representative devices before shipping.

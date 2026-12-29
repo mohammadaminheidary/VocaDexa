@@ -17,11 +17,11 @@ From the repository root, run `bash scripts/bootstrap_platforms.sh` to add any m
 
 ## Compatibility and adapter plan
 
-The table records candidates and validation gates for future phases. The current scaffold contains no feature adapters.
+The table records the current SQLite adapter and validation gates for future phases.
 
 | Capability | Android | iOS | macOS | Windows | Shared behavior and fallback |
 |---|---|---|---|---|---|
-| SQLite and Drift | Native Drift with app-private database directory | Native Drift in private application storage | Native Drift in app support/container | Native Drift in per-user local app data | Use one schema and migration sequence. Evaluate `NativeDatabase.createInBackground`. Drift 2.32+ with sqlite3 3.x can bundle SQLite on all four platforms. Test persistence, migrations and transactional outbox on each target. [Native Drift](https://drift.simonbinder.eu/platforms/vm/) |
+| SQLite and Drift | Native Drift with app-private database directory | Native Drift in private application storage | Native Drift in app support/container | Native Drift in per-user local app data | One schema and migration sequence with `NativeDatabase.createInBackground`. The sqlite3 build hook bundles SQLite per platform. See the [database reference](database.md) and [Native Drift](https://drift.simonbinder.eu/platforms/vm/). |
 | Dart FFI and Rust/C API | NDK-built `.so` per supported ABI | Link/package native code for device and simulator slices and verify symbols/signing | Build and sign native artifacts for each supported architecture | Bundle an MSVC-targeted DLL per supported architecture | Keep a versioned C ABI in a native package, with explicit buffer ownership, cancellation and background execution. Evaluate Dart build hooks before choosing packaging. Test library loading in packaged builds. [Dart C interop](https://dart.dev/interop/c-interop), [Dart build hooks](https://dart.dev/tools/hooks) |
 | TinyASR | Prototype on the supported Android ABIs | Prototype on arm64 device and simulator | Prototype on Apple Silicon and Intel only if targeted | Prototype on x64 and Arm64 if targeted | Candidate only, gated by license review and device proof of concept. Measure English and Persian quality, memory, latency and cancellation. Use typed or pasted text when speech is unavailable. [TinyASR source and C API](https://github.com/dkaraush/tinyasr), [speech ADR](decisions/002-speech-provider.md) |
 | NLP | Shared Dart | Shared Dart | Shared Dart | Shared Dart | Use deterministic offline normalization, tokenization and lexicon matching. Test mixed Persian/English text, Persian ZWNJ, and source offsets used for highlighting. |
@@ -44,3 +44,8 @@ The table records candidates and validation gates for future phases. The current
 - The iOS and macOS project and property-list files passed syntax checks. Full Xcode and an iOS Simulator runtime are still required for Apple build and run verification. CocoaPods was absent and is needed only if a dependency requires it.
 - Windows runner generation succeeded. Compile and run it on a Windows host with the C++ toolchain above.
 - The existing Flutter widget smoke test passed. Flutter Analyze reported two informational deprecations for the existing Material imports under Flutter 3.50.1. [Flutter Material migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
+
+### Database foundation validation
+
+- The database integration test passed on the arm64 Android API 37 emulator with airplane mode enabled and Wi-Fi disabled. It verified startup in private storage, foreign keys and persistence of a Persian word and its outbox operation after closing and reopening SQLite. The regular debug app also opened the database on two cold launches in separate processes while offline.
+- Host tests on macOS exercised native SQLite and migrations. Packaged database runs on iOS, macOS and Windows remain pending.

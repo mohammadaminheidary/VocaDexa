@@ -12,5 +12,8 @@ Read README.md and docs/architecture.md, docs/data-model.md, docs/intelligence.m
 - Support Persian RTL and English LTR, text scaling, accessibility, light/dark modes and localized strings. Never hardcode language-specific presentation rules.
 - Treat access tokens, audio, images and exported words as private. Ask permission just in time. Never log full words, recordings, transcripts, credentials or personal data.
 - Introduce DB migrations and tests with every schema change. Use UTC timestamps, stable IDs, explicit deletion semantics and transaction boundaries.
+- Define Drift tables in `lib/core/database/schema/`. Keep schema snapshots immutable and add an upgrade test with representative existing rows whenever the version increases. Verify foreign keys after table rebuilds.
+- Store instants as UTC epoch milliseconds. Use profile-scoped foreign keys, preserve append-only event IDs, and carry tombstones and local revisions through transactional outbox writes. Keep terms, attached file keys and queued payloads out of logs.
+- Use repositories for app writes and apply live-ancestor filters when reading children of tombstoned records. Resolve attachment keys under private storage and handle file cleanup explicitly in the owning workflow.
 - Run dart format, flutter analyze and relevant flutter tests; use integration tests for native/audio/DB/sync. Report commands that cannot run. Do not claim untested features work.
 - Prefer isolated feature branches; keep commits scoped; do not force-push or merge without authorization.

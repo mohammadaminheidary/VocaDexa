@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Minimal application shell; feature UI and providers land in later phases.
+/// Minimal application shell for the database foundation.
 class VocaDexaApp extends StatelessWidget {
   const VocaDexaApp({super.key});
 

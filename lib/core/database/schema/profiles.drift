@@ -1,0 +1,22 @@
+CREATE TABLE profiles (
+  id TEXT NOT NULL PRIMARY KEY,
+  locale TEXT NOT NULL,
+  source_language TEXT NOT NULL,
+  target_language TEXT NOT NULL,
+  daily_goal INTEGER NOT NULL DEFAULT 10 CHECK (daily_goal > 0),
+  timezone TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1)
+) AS ProfileRow;
+
+CREATE TABLE preferences (
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  preference_key TEXT NOT NULL CHECK (length(preference_key) > 0),
+  value_json TEXT NOT NULL CHECK (json_valid(value_json)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  PRIMARY KEY (profile_id, preference_key)
+) AS PreferenceRow;

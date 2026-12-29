@@ -1,0 +1,34 @@
+import 'profiles.drift';
+
+CREATE TABLE reading_documents (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  title TEXT NOT NULL CHECK (length(title) > 0),
+  private_content_key TEXT CHECK (
+    private_content_key NOT GLOB '*[^a-zA-Z0-9._-]*' AND private_content_key NOT IN ('', '.', '..')
+  ),
+  source_type TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  UNIQUE (profile_id, id),
+  UNIQUE (private_content_key)
+) AS ReadingDocumentRow;
+
+CREATE INDEX reading_documents_by_time ON reading_documents(profile_id, created_at);
+
+CREATE TABLE scan_sessions (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  source_type TEXT NOT NULL,
+  document_id TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+  deleted_at INTEGER,
+  FOREIGN KEY (profile_id, document_id) REFERENCES reading_documents(profile_id, id) ON DELETE CASCADE
+) AS ScanSessionRow;
+
+CREATE INDEX scan_sessions_by_document ON scan_sessions(profile_id, document_id);
+CREATE INDEX scan_sessions_by_time ON scan_sessions(profile_id, created_at);
