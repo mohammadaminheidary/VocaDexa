@@ -1,0 +1,2 @@
+# Future backend
+No server implementation. See docs/data-model.md and ADR-003. Contract topics: auth/session, profile, revisioned sync upload/download, media, backup/restore, account deletion. Decide framework/hosting separately.

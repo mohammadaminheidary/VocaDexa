@@ -1,0 +1,113 @@
+import 'profiles.drift';
+import 'vocabulary.drift';
+
+CREATE TABLE learning_events (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('answer', 'study', 'mastery')),
+  word_id TEXT,
+  skill_code TEXT CHECK (length(skill_code) BETWEEN 1 AND 64),
+  event_at INTEGER NOT NULL,
+  correct BOOLEAN CHECK (correct IN (0, 1)),
+  response_ms INTEGER CHECK (response_ms >= 0),
+  active_seconds INTEGER CHECK (active_seconds >= 0),
+  mastery REAL CHECK (mastery BETWEEN 0 AND 1),
+  CHECK (
+    (type = 'answer' AND correct IS NOT NULL AND response_ms IS NOT NULL)
+    OR (type = 'study' AND active_seconds IS NOT NULL)
+    OR (type = 'mastery' AND word_id IS NOT NULL AND mastery IS NOT NULL)
+  ),
+  FOREIGN KEY (profile_id, word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE
+) AS LearningEventRow;
+
+CREATE INDEX learning_events_by_time ON learning_events(profile_id, event_at);
+CREATE INDEX learning_events_by_word ON learning_events(profile_id, word_id, event_at);
+
+CREATE TRIGGER learning_events_no_replace BEFORE INSERT ON learning_events
+WHEN EXISTS (SELECT 1 FROM learning_events WHERE id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'Event ID already exists');
+END;
+
+CREATE TRIGGER learning_events_no_update BEFORE UPDATE ON learning_events
+BEGIN
+  SELECT RAISE(ABORT, 'Learning events are immutable');
+END;
+
+CREATE TABLE learner_features (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  word_id TEXT,
+  feature_key TEXT NOT NULL CHECK (length(feature_key) BETWEEN 1 AND 64),
+  aggregate REAL NOT NULL,
+  sample_count INTEGER NOT NULL CHECK (sample_count >= 0),
+  updated_at INTEGER NOT NULL,
+  feature_version INTEGER NOT NULL CHECK (feature_version > 0),
+  FOREIGN KEY (profile_id, word_id) REFERENCES words(profile_id, id) ON DELETE CASCADE
+) AS LearnerFeatureRow;
+
+CREATE UNIQUE INDEX learner_features_global_key
+  ON learner_features(profile_id, feature_key, feature_version) WHERE word_id IS NULL;
+CREATE UNIQUE INDEX learner_features_word_key
+  ON learner_features(profile_id, word_id, feature_key, feature_version) WHERE word_id IS NOT NULL;
+CREATE INDEX learner_features_by_word ON learner_features(profile_id, word_id);
+
+CREATE TABLE lexicon_entries (
+  id TEXT NOT NULL PRIMARY KEY,
+  language TEXT NOT NULL,
+  normalized_word TEXT NOT NULL,
+  entry_key TEXT NOT NULL,
+  gloss TEXT,
+  frequency REAL CHECK (frequency >= 0),
+  level_code TEXT,
+  topic_code TEXT,
+  source_id TEXT NOT NULL,
+  UNIQUE (source_id, language, normalized_word, entry_key)
+) AS LexiconEntryRow;
+
+CREATE INDEX lexicon_entries_by_language ON lexicon_entries(language, normalized_word);
+
+CREATE TABLE recommendation_events (
+  id TEXT NOT NULL PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  candidate_id TEXT NOT NULL,
+  lexicon_entry_id TEXT REFERENCES lexicon_entries(id) ON DELETE RESTRICT,
+  impression_id TEXT,
+  impression_kind TEXT GENERATED ALWAYS AS ('shown') STORED,
+  kind TEXT NOT NULL CHECK (kind IN ('shown', 'accepted', 'rejected', 'ignored', 'already_known', 'feedback')),
+  event_at INTEGER NOT NULL,
+  engine_version TEXT NOT NULL,
+  reason_code TEXT CHECK (length(reason_code) BETWEEN 1 AND 64),
+  feedback_score INTEGER CHECK (feedback_score BETWEEN 1 AND 5),
+  CHECK ((kind = 'shown' AND impression_id IS NULL) OR
+         (kind <> 'shown' AND impression_id IS NOT NULL)),
+  CHECK (kind <> 'feedback' OR feedback_score IS NOT NULL OR reason_code IS NOT NULL),
+  UNIQUE (profile_id, id, candidate_id, kind),
+  FOREIGN KEY (profile_id, impression_id, candidate_id, impression_kind)
+    REFERENCES recommendation_events(profile_id, id, candidate_id, kind) ON DELETE CASCADE
+) AS RecommendationEventRow;
+
+CREATE INDEX recommendation_events_by_candidate ON recommendation_events(profile_id, candidate_id, event_at);
+CREATE INDEX recommendation_events_by_impression ON recommendation_events(profile_id, impression_id);
+CREATE INDEX recommendation_events_by_lexicon ON recommendation_events(lexicon_entry_id);
+CREATE UNIQUE INDEX recommendation_events_one_decision
+  ON recommendation_events(profile_id, impression_id)
+  WHERE kind IN ('accepted', 'rejected', 'ignored', 'already_known');
+
+CREATE TRIGGER recommendation_events_no_replace BEFORE INSERT ON recommendation_events
+WHEN EXISTS (
+  SELECT 1 FROM recommendation_events
+  WHERE id = NEW.id OR (
+    profile_id = NEW.profile_id AND impression_id = NEW.impression_id
+    AND kind IN ('accepted', 'rejected', 'ignored', 'already_known')
+    AND NEW.kind IN ('accepted', 'rejected', 'ignored', 'already_known')
+  )
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Recommendation event already exists');
+END;
+
+CREATE TRIGGER recommendation_events_no_update BEFORE UPDATE ON recommendation_events
+BEGIN
+  SELECT RAISE(ABORT, 'Recommendation events are immutable');
+END;

@@ -1,0 +1,2 @@
+# ADR-001 — Feature-first and offline-first
+Status: proposed foundation. Adopt Dart domain contracts and feature layers, local SQLite/Drift source of truth, MVVM with Riverpod and GoRouter at phase 1. Trade-off: migrations, sync conflicts and a larger local model; benefits: responsiveness, privacy and offline availability. Do not introduce repositories for UI-only concerns.
