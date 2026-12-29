@@ -1,0 +1,2 @@
+# Device tests
+Planned: offline startup, DB persistence/migrations, mic/camera permissions, native model cancellation, share/OCR, backup and sync. No integration tests until relevant behavior is implemented.

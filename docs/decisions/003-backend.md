@@ -1,0 +1,2 @@
+# ADR-003 — Backend and sync
+Status: pending. Keep local app working without an account. Backend provider and hosting, auth, API schema, media storage, conflict policy and deletion service must be chosen before implementation. Client outbox and repository boundaries prevent coupling to an undecided vendor.

@@ -1,0 +1,16 @@
+# VocaDexa agent instructions
+
+Read README.md and docs/architecture.md, docs/data-model.md, docs/intelligence.md and docs/roadmap.md before changing code.
+
+- Scope: Flutter/Dart Android and iOS. Implement only the requested phase/feature; do not invent services, credentials, datasets or screens.
+- Feature-first Clean Architecture + MVVM: presentation (views and Riverpod view models) depends on domain; data implements domain repository contracts. Domain is pure Dart and must not import Flutter, Drift, Riverpod, native APIs or concrete data layers. Cross-feature access goes through explicitly defined domain contracts; avoid cyclic imports.
+- Wire dependencies once in app composition. Use GoRouter for routing when screens land; Riverpod for view models and DI; Drift for persisted records, Freezed when immutable DTO/state generation is needed. Add dependencies only with a real use and verify compatible SDK versions.
+- Keep UI free of storage/network/ML logic. Do not add empty abstraction layers for trivial screens.
+- Offline first: SQLite is authoritative for UI. Persist user changes and outbox transactionally; sync is optional, retryable and idempotent. No network required for local core functions.
+- Separate review scheduling (FSRS) from recommendation ranking. Persist immutable events, not raw recordings or hidden analytics.
+- Speech, tokenization, OCR, TTS, recommendation and sync engines are replaceable. Do not put model weights into Git. TinyASR is blocked on license review and device PoC.
+- Support Persian RTL and English LTR, text scaling, accessibility, light/dark modes and localized strings. Never hardcode language-specific presentation rules.
+- Treat access tokens, audio, images and exported words as private. Ask permission just in time. Never log full words, recordings, transcripts, credentials or personal data.
+- Introduce DB migrations and tests with every schema change. Use UTC timestamps, stable IDs, explicit deletion semantics and transaction boundaries.
+- Run dart format, flutter analyze and relevant flutter tests; use integration tests for native/audio/DB/sync. Report commands that cannot run. Do not claim untested features work.
+- Prefer isolated feature branches; keep commits scoped; do not force-push or merge without authorization.

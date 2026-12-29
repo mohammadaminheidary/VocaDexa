@@ -1,0 +1,2 @@
+# ADR-002 — Speech provider
+Status: pending license and feasibility. TinyASR Rust/C API is the candidate. GPL-3.0-or-later plus app-store permission requires review before distribution; no weights or binaries in scaffold. Use SpeechRecognizer port and validate native Android/iOS builds, English/Persian accuracy, model management and cancellation. If terms do not fit project distribution, choose a separately licensed on-device engine.
