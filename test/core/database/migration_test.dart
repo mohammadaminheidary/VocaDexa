@@ -20,14 +20,14 @@ Future<Map<String, String>> _schema(AppDatabase db) async {
 }
 
 void main() {
-  test('fresh creation matches the frozen v1 SQLite schema', () async {
-    final snapshot = await File('test/core/database/schema/v1.sql')
+  test('fresh creation matches the frozen v2 SQLite schema', () async {
+    final snapshot = await File('test/core/database/schema/v2.sql')
         .readAsString();
     final installed = AppDatabase(
       NativeDatabase.memory(
         setup: (native) {
           native.execute(snapshot);
-          native.execute('PRAGMA user_version = 1');
+          native.execute('PRAGMA user_version = 2');
         },
       ),
     );
@@ -44,7 +44,7 @@ void main() {
   });
 
   test(
-    'reopening a v1 file preserves vocabulary, UUIDs and queued edits',
+    'reopening a v2 file preserves vocabulary, UUIDs and queued edits',
     () async {
       final directory = await Directory.systemTemp.createTemp(
         'vocadexa-database-',
@@ -90,6 +90,63 @@ void main() {
     },
   );
 
+  test(
+    'v1 upgrades to v2 with notes and keeps existing rows and outbox',
+    () async {
+      final snapshot = await File('test/core/database/schema/v1.sql')
+          .readAsString();
+      final db = AppDatabase(
+        NativeDatabase.memory(
+          setup: (native) {
+            native.execute(snapshot);
+            native.userVersion = 1;
+            native.execute(
+              "INSERT INTO profiles (id, locale, source_language, target_language, timezone, created_at, updated_at) VALUES ('p', 'en', 'fa', 'en', 'UTC', 1000, 1000)",
+            );
+            native.execute(
+              "INSERT INTO words (id, profile_id, language, headword, normalized_headword, part_of_speech, created_at, updated_at, revision, deleted_at) VALUES ('w', 'p', 'en', 'Book', 'book', 'noun', 1000, 1000, 2, NULL), ('deleted', 'p', 'en', 'Car', 'car', 'noun', 1000, 2000, 2, 2000)",
+            );
+            native.execute(
+              "INSERT INTO word_senses (id, profile_id, word_id, sense_key, meaning_fa, created_at, updated_at) VALUES ('s', 'p', 'w', 'volume', 'کتاب', 1000, 1000)",
+            );
+            native.execute(
+              "INSERT INTO cards (id, profile_id, word_id, sense_id, prompt_type, direction, created_at, updated_at) VALUES ('c', 'p', 'w', 's', 'recall', 'en-fa', 1000, 1000)",
+            );
+            native.execute(
+              "INSERT INTO sync_outbox (id, profile_id, entity_type, entity_id, operation, payload_json, created_at, next_retry_at) VALUES ('queued', 'p', 'word', 'deleted', 'delete', '{}', 2000, 2000)",
+            );
+          },
+        ),
+      );
+      addTearDown(db.close);
+
+      final repository = DriftVocabularyRepository(db);
+      final word = (await repository.watchWords('p').first).single;
+      expect(word.id, 'w');
+      expect(word.content.personalNote, isNull);
+      expect(word.revision, 2);
+      expect((await repository.listSenses('p', word.id)).single.id, 's');
+      expect((await db.select(db.cards).getSingle()).senseId, 's');
+      expect((await db.select(db.syncOutbox).getSingle()).id, 'queued');
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 2);
+
+      final updated = await repository.updateWord(
+        'p',
+        word.id,
+        const WordDraft(
+          language: 'en',
+          headword: 'Book',
+          partOfSpeech: 'noun',
+          personalNote: 'یادداشت',
+        ),
+        expectedRevision: word.revision,
+      );
+      expect(updated.content.personalNote, 'یادداشت');
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    },
+  );
+
   test('an unsupported newer schema is refused and its version stays intact', () async {
     final directory = await Directory.systemTemp.createTemp(
       'vocadexa-newer-schema-',
@@ -101,7 +158,7 @@ void main() {
       await newer.customStatement(
         'CREATE TABLE newer_feature (id INTEGER PRIMARY KEY)',
       );
-      await newer.customStatement('PRAGMA user_version = 2');
+      await newer.customStatement('PRAGMA user_version = 3');
     } finally {
       await newer.close();
     }
@@ -113,7 +170,7 @@ void main() {
         throwsA(
           predicate<Object>(
             (error) => error.toString().contains(
-              'Unsupported database migration from 2 to 1',
+              'Unsupported database migration from 3 to 2',
             ),
           ),
         ),
@@ -126,15 +183,15 @@ void main() {
       NativeDatabase(
         file,
         setup: (native) {
-          expect(native.userVersion, 2);
+          expect(native.userVersion, 3);
           expect(
             native.select(
               "SELECT name FROM sqlite_schema WHERE name = 'newer_feature'",
             ),
             hasLength(1),
           );
-          // Allow this test-only v1 reader to open after verifying no changes.
-          native.userVersion = 1;
+          // Allow this test-only v2 reader to open after verifying no changes.
+          native.userVersion = 2;
         },
       ),
     );

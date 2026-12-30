@@ -13,6 +13,7 @@ CREATE TABLE words (
   updated_at INTEGER NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
   deleted_at INTEGER,
+  personal_note TEXT,
   UNIQUE (profile_id, id)
 ) AS WordRow;
 

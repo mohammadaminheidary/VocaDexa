@@ -76,24 +76,27 @@ class DriftProfileRepository implements ProfileRepository {
   }
 
   @override
-  Stream<List<LocalProfile>> watchAll() {
-    final query = _db.select(_db.profiles)
-      ..orderBy([
+  Stream<List<LocalProfile>> watchAll() =>
+      _orderedProfiles().watch().map((rows) => rows.map(_toProfile).toList());
+
+  @override
+  Future<LocalProfile?> findFirst() async {
+    final row = await (_orderedProfiles()..limit(1)).getSingleOrNull();
+    return row == null ? null : _toProfile(row);
+  }
+
+  SimpleSelectStatement<Profiles, ProfileRow> _orderedProfiles() =>
+      _db.select(_db.profiles)..orderBy([
         (row) => OrderingTerm.asc(row.createdAt),
         (row) => OrderingTerm.asc(row.id),
       ]);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          LocalProfile(
-            id: row.id,
-            locale: row.locale,
-            sourceLanguage: row.sourceLanguage,
-            targetLanguage: row.targetLanguage,
-            timezone: row.timezone,
-            dailyGoal: row.dailyGoal,
-          ),
-      ],
-    );
-  }
+
+  LocalProfile _toProfile(ProfileRow row) => LocalProfile(
+    id: row.id,
+    locale: row.locale,
+    sourceLanguage: row.sourceLanguage,
+    targetLanguage: row.targetLanguage,
+    timezone: row.timezone,
+    dailyGoal: row.dailyGoal,
+  );
 }

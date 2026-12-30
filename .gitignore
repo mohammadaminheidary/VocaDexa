@@ -28,6 +28,7 @@ lib/app/localization/generated/
 *.tzf.gz
 *.safetensors
 *.onnx
+*.onnx.gz
 *.tflite
 *.jks
 *.keystore

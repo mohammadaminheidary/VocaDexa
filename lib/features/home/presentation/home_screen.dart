@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/localization/generated/app_localizations.dart';
 import '../../../app/theme/app_tokens.dart';
@@ -165,7 +166,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     HomeActions(
-                                      onAdd: () => _preview(strings.addWord),
+                                      onAdd: () => context.pushNamed('addWord'),
                                       onScan: () => _preview(strings.scanText),
                                     ),
                                     const SizedBox(height: AppSpace.xl),

@@ -2817,6 +2817,17 @@ class Words extends Table with TableInfo<Words, WordRow> {
     requiredDuringInsert: false,
     $customConstraints: '',
   );
+  static const VerificationMeta _personalNoteMeta = const VerificationMeta(
+    'personalNote',
+  );
+  late final GeneratedColumn<String> personalNote = GeneratedColumn<String>(
+    'personal_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2831,6 +2842,7 @@ class Words extends Table with TableInfo<Words, WordRow> {
     updatedAt,
     revision,
     deletedAt,
+    personalNote,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2935,6 +2947,15 @@ class Words extends Table with TableInfo<Words, WordRow> {
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('personal_note')) {
+      context.handle(
+        _personalNoteMeta,
+        personalNote.isAcceptableOrUnknown(
+          data['personal_note']!,
+          _personalNoteMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2996,6 +3017,10 @@ class Words extends Table with TableInfo<Words, WordRow> {
         DriftSqlType.int,
         data['${effectivePrefix}deleted_at'],
       ),
+      personalNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}personal_note'],
+      ),
     );
   }
 
@@ -3023,6 +3048,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
   final int updatedAt;
   final int revision;
   final int? deletedAt;
+  final String? personalNote;
   const WordRow({
     required this.id,
     required this.profileId,
@@ -3036,6 +3062,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
     required this.updatedAt,
     required this.revision,
     this.deletedAt,
+    this.personalNote,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3053,6 +3080,9 @@ class WordRow extends DataClass implements Insertable<WordRow> {
     map['revision'] = Variable<int>(revision);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    if (!nullToAbsent || personalNote != null) {
+      map['personal_note'] = Variable<String>(personalNote);
     }
     return map;
   }
@@ -3073,6 +3103,9 @@ class WordRow extends DataClass implements Insertable<WordRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      personalNote: personalNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personalNote),
     );
   }
 
@@ -3096,6 +3129,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
       updatedAt: serializer.fromJson<int>(json['updated_at']),
       revision: serializer.fromJson<int>(json['revision']),
       deletedAt: serializer.fromJson<int?>(json['deleted_at']),
+      personalNote: serializer.fromJson<String?>(json['personal_note']),
     );
   }
   @override
@@ -3114,6 +3148,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
       'updated_at': serializer.toJson<int>(updatedAt),
       'revision': serializer.toJson<int>(revision),
       'deleted_at': serializer.toJson<int?>(deletedAt),
+      'personal_note': serializer.toJson<String?>(personalNote),
     };
   }
 
@@ -3130,6 +3165,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
     int? updatedAt,
     int? revision,
     Value<int?> deletedAt = const Value.absent(),
+    Value<String?> personalNote = const Value.absent(),
   }) => WordRow(
     id: id ?? this.id,
     profileId: profileId ?? this.profileId,
@@ -3143,6 +3179,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
     updatedAt: updatedAt ?? this.updatedAt,
     revision: revision ?? this.revision,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    personalNote: personalNote.present ? personalNote.value : this.personalNote,
   );
   WordRow copyWithCompanion(WordsCompanion data) {
     return WordRow(
@@ -3162,6 +3199,9 @@ class WordRow extends DataClass implements Insertable<WordRow> {
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       revision: data.revision.present ? data.revision.value : this.revision,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      personalNote: data.personalNote.present
+          ? data.personalNote.value
+          : this.personalNote,
     );
   }
 
@@ -3179,7 +3219,8 @@ class WordRow extends DataClass implements Insertable<WordRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('revision: $revision, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('personalNote: $personalNote')
           ..write(')'))
         .toString();
   }
@@ -3198,6 +3239,7 @@ class WordRow extends DataClass implements Insertable<WordRow> {
     updatedAt,
     revision,
     deletedAt,
+    personalNote,
   );
   @override
   bool operator ==(Object other) =>
@@ -3214,7 +3256,8 @@ class WordRow extends DataClass implements Insertable<WordRow> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.revision == this.revision &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.personalNote == this.personalNote);
 }
 
 class WordsCompanion extends UpdateCompanion<WordRow> {
@@ -3230,6 +3273,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
   final Value<int> updatedAt;
   final Value<int> revision;
   final Value<int?> deletedAt;
+  final Value<String?> personalNote;
   final Value<int> rowid;
   const WordsCompanion({
     this.id = const Value.absent(),
@@ -3244,6 +3288,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
     this.updatedAt = const Value.absent(),
     this.revision = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.personalNote = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WordsCompanion.insert({
@@ -3259,6 +3304,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
     required int updatedAt,
     this.revision = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.personalNote = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        profileId = Value(profileId),
@@ -3281,6 +3327,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
     Expression<int>? updatedAt,
     Expression<int>? revision,
     Expression<int>? deletedAt,
+    Expression<String>? personalNote,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3296,6 +3343,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (revision != null) 'revision': revision,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (personalNote != null) 'personal_note': personalNote,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3313,6 +3361,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
     Value<int>? updatedAt,
     Value<int>? revision,
     Value<int?>? deletedAt,
+    Value<String?>? personalNote,
     Value<int>? rowid,
   }) {
     return WordsCompanion(
@@ -3328,6 +3377,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       revision: revision ?? this.revision,
       deletedAt: deletedAt ?? this.deletedAt,
+      personalNote: personalNote ?? this.personalNote,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3371,6 +3421,9 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<int>(deletedAt.value);
     }
+    if (personalNote.present) {
+      map['personal_note'] = Variable<String>(personalNote.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3392,6 +3445,7 @@ class WordsCompanion extends UpdateCompanion<WordRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('revision: $revision, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('personalNote: $personalNote, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

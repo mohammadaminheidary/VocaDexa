@@ -1,0 +1,22 @@
+{
+  "engineRepository": "https://github.com/dkaraush/tinyasr.git",
+  "engineRevision": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+  "apiVersion": 10,
+  "rustVersion": "1.101.0",
+  "ndkVersion": "28.2.13676358",
+  "modelRepository": "https://huggingface.co/TelegramMessenger/TinyASR",
+  "modelRevision": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+  "languages": ["en", "fa"],
+  "files": [
+    {
+      "name": "en-fa.tzf",
+      "archiveSha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+      "sha256": "35464d05b0f542c898a1194fb7d5abcb99f2743760abcf4dc48934e08a0583c8"
+    },
+    {
+      "name": "silero_vad.onnx",
+      "archiveSha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      "sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
+    }
+  ]
+}

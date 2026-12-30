@@ -28,5 +28,99 @@
   "words": "Words",
   "scan": "Scan",
   "practice": "Practice",
-  "progress": "Progress"
+  "progress": "Progress",
+  "addNewWord": "Add new word",
+  "englishWord": "English word",
+  "wordHint": "e.g. serendipity",
+  "favoriteWord": "Add to favorites",
+  "unfavoriteWord": "Remove from favorites",
+  "wordRequired": "Enter an English word.",
+  "partOfSpeech": "Part of speech",
+  "posNoun": "Noun",
+  "posVerb": "Verb",
+  "posAdjective": "Adjective",
+  "posAdverb": "Adverb",
+  "posPronoun": "Pronoun",
+  "posPreposition": "Preposition",
+  "posConjunction": "Conjunction",
+  "posInterjection": "Interjection",
+  "posOther": "Other",
+  "meanings": "Meanings",
+  "meaningNumber": "Meaning {number}",
+  "persianMeaning": "Persian meaning",
+  "englishDefinition": "English definition",
+  "meaningRequired": "Enter a Persian meaning or an English definition.",
+  "addMeaning": "Add another meaning",
+  "removeMeaning": "Remove meaning {number}",
+  "wordAlreadyHasMeaning": "This word already has these meanings.",
+  "wordHasExistingPart": "This word is saved. New meanings will be added to it.",
+  "wordHasOtherPart": "This spelling is saved under a different part of speech.",
+  "wordSpellingAvailable": "No matching word in your vocabulary.",
+  "checkingSpelling": "Checking your vocabulary…",
+  "checkSpellingFailed": "Could not check your vocabulary.",
+  "collections": "Collections",
+  "chooseCollections": "Choose collections",
+  "noCollections": "No collections yet.",
+  "createCollection": "Create collection",
+  "collectionName": "Collection name",
+  "collectionNameRequired": "Enter a collection name.",
+  "collectionLoadFailed": "Could not load collections.",
+  "selectionUnavailable": "A selected collection is unavailable. Remove it and try again.",
+  "personalNote": "Personal note",
+  "noteHint": "Add a note (optional)",
+  "saveWord": "Save word",
+  "savingWord": "Saving…",
+  "wordSaved": "Word saved",
+  "saveWordFailed": "Could not save the word. Try again.",
+  "discardTitle": "Discard changes?",
+  "discardMessage": "Your changes to this word will be lost.",
+  "discardChanges": "Discard",
+  "keepEditing": "Keep editing",
+  "done": "Done",
+  "retry": "Retry",
+  "dictationDemo": "Speech demo · uses sample text",
+  "startDictation": "Start dictation for {field}",
+  "stopDictation": "Stop dictation",
+  "cancelDictation": "Cancel dictation",
+  "dictationStarting": "Starting…",
+  "dictationListening": "Listening…",
+  "dictationPreview": "Previewing dictation…",
+  "dictationFinishing": "Finalizing…",
+  "dictationLanguage": "Note dictation language",
+  "speechEnglish": "English",
+  "speechPersian": "Persian",
+  "micPermissionDenied": "Microphone access was denied. You can still type in this field.",
+  "micUnavailable": "Microphone is unavailable.",
+  "speechModelMissing": "The speech model for this language is missing.",
+  "speechModelInvalid": "The installed speech model failed verification.",
+  "speechInterrupted": "Dictation was interrupted.",
+  "speechInsufficientResources": "This device could not start dictation.",
+  "speechFailed": "Could not complete dictation. Try again.",
+  "playPronunciation": "Play American pronunciation",
+  "stopPronunciation": "Stop pronunciation",
+  "loadingPronunciation": "Loading pronunciation…",
+  "playingPronunciation": "Playing pronunciation…",
+  "voiceUnavailable": "An offline American English voice is unavailable.",
+  "pronunciationFailed": "Could not play pronunciation. Try again.",
+  "@meaningNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@removeMeaning": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@startDictation": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  }
 }

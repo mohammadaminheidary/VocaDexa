@@ -26,4 +26,6 @@ abstract interface class ProfileRepository {
   });
 
   Stream<List<LocalProfile>> watchAll();
+
+  Future<LocalProfile?> findFirst();
 }

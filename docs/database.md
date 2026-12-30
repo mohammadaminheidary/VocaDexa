@@ -1,6 +1,6 @@
 # SQLite and Drift reference
 
-Schema version **1** is the initial database. The repository keeps its SQL definitions in `lib/core/database/schema/` and an executable v1 SQL snapshot in `test/core/database/schema/v1.sql`. The app opens `database/vocadexa.sqlite` under the platform application-support directory. SQLite runs on a background isolate with WAL, a five-second busy timeout and foreign keys enabled for each Drift connection. Riverpod shares that connection through the app composition root.
+Schema version **2** adds a nullable personal note to each word. The repository keeps its SQL definitions in `lib/core/database/schema/` and frozen snapshots for v1 and v2 in `test/core/database/schema/`. The app opens `database/vocadexa.sqlite` under the platform application-support directory. SQLite runs on a background isolate with WAL, a five-second busy timeout and foreign keys enabled for each Drift connection. Riverpod shares that connection through the app composition root.
 
 ## Entity relationships
 
@@ -55,7 +55,7 @@ erDiagram
 | --- | --- |
 | `profiles` | `locale`, `source_language`, `target_language`, `daily_goal`, `timezone`. The local profile is the root for owned records. |
 | `preferences` | Primary key `(profile_id, preference_key)`. `value_json` stores a JSON value with its type preserved. Keys represent explicit settings such as theme or reminders. |
-| `words` | `language`, `headword`, `normalized_headword`, `part_of_speech`, `status` (`new`, `learning`, `known`), `favorite`. The normalized identity has a unique partial index over active rows. |
+| `words` | `language`, `headword`, `normalized_headword`, `part_of_speech`, `status` (`new`, `learning`, `known`), `favorite`, optional `personal_note`. The normalized identity has a unique partial index over active rows. |
 | `word_senses` | `word_id`, `sense_key`, `meaning_fa`, `meaning_en`, optional `context_label`. One meaning is required. Active sense keys are unique per word. |
 | `examples` | `sense_id`, `sentence_en`, optional `translation_fa`, `position`. Indexed for ordered reads by sense. |
 | `word_relations` | `word_id`, `relation_type` (`synonym`, `antonym`), `related_text`, optional `related_word_id` in the same profile. Active relation text is unique per word and type. |
@@ -101,10 +101,10 @@ erDiagram
 
    ```sh
    dart run build_runner build
-   dart run drift_dev schema export lib/core/database/app_database.dart > test/core/database/schema/v1.sql
+   dart run drift_dev schema export lib/core/database/app_database.dart > test/core/database/schema/vN.sql
    ```
 
-3. Test direct creation and each supported upgrade against frozen old schemas with populated fixtures. Assert retained IDs, UTC timestamps, constraints, tombstones and pending changes. Exercise rollback and reopen on a file. Version 1 has a create path and rejects unsupported version changes.
+3. Test direct creation and each supported upgrade against frozen old schemas with populated fixtures. Assert retained IDs, UTC timestamps, constraints, tombstones and pending changes. Exercise rollback and reopen on a file. Version 2 supports upgrading from v1 and rejects unsupported version changes.
 4. Verify the device integration with `flutter test integration_test/database_test.dart -d <device-id>`.
 
 ## Dependencies

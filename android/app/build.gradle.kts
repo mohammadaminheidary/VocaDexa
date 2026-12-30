@@ -9,6 +9,9 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    sourceSets.getByName("debug").jniLibs.srcDir(rootProject.file("../build/tinyasr/jniLibs"))
+    sourceSets.getByName("debug").assets.srcDir(rootProject.file("../build/tinyasr/assets"))
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

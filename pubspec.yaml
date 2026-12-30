@@ -6,7 +6,9 @@ environment:
   sdk: '>=3.13.0 <4.0.0'
   flutter: '>=3.47.0'
 dependencies:
+  crypto: ^3.0.8
   drift: ^2.34.0
+  ffi: ^2.2.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -31,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/BricolageGrotesque-OFL.txt
+    - assets/tinyasr/android-poc.json
   fonts:
     - family: Bricolage Grotesque
       fonts:

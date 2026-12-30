@@ -7,6 +7,7 @@ class WordDraft {
     required this.partOfSpeech,
     this.status = VocabularyStatus.newWord,
     this.favorite = false,
+    this.personalNote,
   });
 
   final String language;
@@ -14,6 +15,7 @@ class WordDraft {
   final String partOfSpeech;
   final VocabularyStatus status;
   final bool favorite;
+  final String? personalNote;
 }
 
 class VocabularyWord {
@@ -99,4 +101,6 @@ abstract interface class VocabularyRepository {
   });
 
   Stream<List<VocabularySense>> watchSenses(String profileId, String wordId);
+
+  Future<List<VocabularySense>> listSenses(String profileId, String wordId);
 }

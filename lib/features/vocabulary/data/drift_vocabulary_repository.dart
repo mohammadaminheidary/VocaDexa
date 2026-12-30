@@ -187,30 +187,42 @@ class DriftVocabularyRepository implements VocabularyRepository {
   }
 
   @override
-  Stream<List<VocabularySense>> watchSenses(String profileId, String wordId) {
+  Stream<List<VocabularySense>> watchSenses(String profileId, String wordId) =>
+      _senses(profileId, wordId).watch().map(_toSenses);
+
+  @override
+  Future<List<VocabularySense>> listSenses(
+    String profileId,
+    String wordId,
+  ) async => _toSenses(await _senses(profileId, wordId).get());
+
+  List<VocabularySense> _toSenses(List<TypedResult> rows) => [
+    for (final row in rows) _toSense(row.readTable(_db.wordSenses)),
+  ];
+
+  JoinedSelectStatement<HasResultSet, dynamic> _senses(
+    String profileId,
+    String wordId,
+  ) {
     final senses = _db.wordSenses;
     final words = _db.words;
-    final query =
-        _db.select(senses).join([
-            innerJoin(
-              words,
-              words.id.equalsExp(senses.wordId) &
-                  words.profileId.equalsExp(senses.profileId),
-            ),
-          ])
-          ..where(
-            senses.profileId.equals(profileId) &
-                senses.wordId.equals(wordId) &
-                senses.deletedAt.isNull() &
-                words.deletedAt.isNull(),
-          )
-          ..orderBy([
-            OrderingTerm.asc(senses.createdAt),
-            OrderingTerm.asc(senses.id),
-          ]);
-    return query.watch().map(
-      (rows) => [for (final row in rows) _toSense(row.readTable(senses))],
-    );
+    return _db.select(senses).join([
+        innerJoin(
+          words,
+          words.id.equalsExp(senses.wordId) &
+              words.profileId.equalsExp(senses.profileId),
+        ),
+      ])
+      ..where(
+        senses.profileId.equals(profileId) &
+            senses.wordId.equals(wordId) &
+            senses.deletedAt.isNull() &
+            words.deletedAt.isNull(),
+      )
+      ..orderBy([
+        OrderingTerm.asc(senses.createdAt),
+        OrderingTerm.asc(senses.id),
+      ]);
   }
 
   Future<WordRow?> _getWord(String profileId, String id) => (_activeWords(
@@ -265,6 +277,7 @@ class DriftVocabularyRepository implements VocabularyRepository {
         'part_of_speech': row.partOfSpeech,
         'status': row.status,
         'favorite': row.favorite,
+        'personal_note': row.personalNote,
         'created_at': row.createdAt,
       },
     };
@@ -306,6 +319,7 @@ WordRow _wordRow({
     normalizedHeadword: key,
     partOfSpeech: partOfSpeech,
     favorite: draft.favorite,
+    personalNote: _optionalText(draft.personalNote),
     status: draft.status == VocabularyStatus.newWord
         ? 'new'
         : draft.status.name,
@@ -326,6 +340,7 @@ VocabularyWord _toWord(WordRow row) => VocabularyWord(
         ? VocabularyStatus.newWord
         : VocabularyStatus.values.byName(row.status),
     favorite: row.favorite,
+    personalNote: row.personalNote,
   ),
   createdAt: utcFromMillis(row.createdAt),
   updatedAt: utcFromMillis(row.updatedAt),

@@ -54,12 +54,12 @@ void main() {
     profileId = await _createProfile(db);
   });
 
-  test('creates all v1 tables and enables foreign keys', () async {
+  test('creates all v2 tables and enables foreign keys', () async {
     expect(
       (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
         'user_version',
       ),
-      1,
+      2,
     );
     expect(
       (await db.customSelect('PRAGMA foreign_keys').getSingle()).read<int>(
